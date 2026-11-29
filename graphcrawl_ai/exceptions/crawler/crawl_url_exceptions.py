@@ -1,4 +1,7 @@
 from abc import ABC
+from pydantic import ValidationError
+from copy import deepcopy
+from typing import Any
 
 class CrawlError(Exception, ABC):
     """
@@ -58,17 +61,62 @@ class ResponseSchemaMissingError(CrawlError):
 
 class InvalidDataError(CrawlError):
     """
-    Raised when a parameter contains an unsupported data type or value 
-    that cannot be processed by the crawler.
+    Raised when data validation fails and a validation error needs to be
+    translated into GraphCrawl's public exception interface.
+
+    This exception normalizes the underlying validation errors into
+    structured details and provides a human-readable error message.
+
+    Args:
+        exc (ValidationError): The original Pydantic validation error.
+        message (str | None): An optional custom message describing the
+            validation failure. Defaults to "Invalid data provided!".
 
     Attributes:
-        param_name (str): The name of the parameter that failed validation.
+        details (tuple[dict[str, Any], ...]): Normalized validation errors.
+            Each dictionary contains:
+                - err_type: The type of validation error.
+                - field_location: The location of the invalid data.
+                - err_msg: A human-readable description of the error.
     """
     __module__ = "graphcrawl_ai"
-    def __init__(self, param_name: str = "unknown", message: any = None):
-        self.param_name = param_name
-        if param_name and message:
-            message = f"Invalid data provided for parameter '{param_name}'. {message}"
+    def __init__(self, exc: ValidationError, message: str | None = None):
+
+        if not isinstance(exc, ValidationError):
+            raise TypeError(
+                f"Expected ValidationError, got {type(exc).__name__}"
+            )
+        
+        self._details = tuple(
+            {
+                "err_type": error["type"],
+                "field_location": tuple(error["loc"]),
+                "err_msg": error["msg"]
+            }
+            for error in exc.errors(include_url=False)
+        )
+
         if message is None:
-            message = f"Invalid data provided for parameter '{param_name}', please check the type of '{param_name}'"
-        super().__init__(message)
+            message = "Invalid data provided!"
+
+        super().__init__(self._format_message(message))
+
+    def _format_message(self, message):
+        if not self._details:
+            return message
+
+        formatted_error = []
+
+        for detail in self._details:
+            location = detail["field_location"]
+            field_name = ".".join(str(field) for field in location) or "<root>"
+
+            formatted_error.append(
+                f"{field_name}\n  {detail["err_msg"]}"
+            )
+
+        return f"{message}\n" + "\n".join(formatted_error)
+
+    @property
+    def details(self) -> tuple[dict[str, Any],...]:
+        return deepcopy(self._details)
