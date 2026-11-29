@@ -4,15 +4,7 @@ from graphcrawl_ai.llm.engine import llm_extract
 from typing import Optional, TypeVar
 from pydantic import BaseModel, ValidationError
 
-# Exceptions imports
-from graphcrawl_ai.exceptions.crawler.crawl_url_exceptions import(
-    UrlMissingError,
-    PromptMissingError,
-    ResponseSchemaMissingError,
-    InvalidDataError
-
-)
-
+from graphcrawl_ai import InvalidDataError
 
 CrawlUrlResponse = TypeVar("ResponseSchema",bound=BaseModel)
 
@@ -73,20 +65,11 @@ async def crawl_url(
             crawl_timeout=crawl_timeout,
             crawl_retry=crawl_retry,
         )
-    except UrlMissingError as exc:
-        raise
-
-    except PromptMissingError as exc:
-        raise
-
-    except ResponseSchemaMissingError as exc:
-        raise
-
-    except ValidationError as e:
-        err_msg = e.errors()
-        failed_param = err_msg[0]["loc"][0]
-        failed_msg = err_msg[0]["msg"]
-        raise InvalidDataError(param_name=failed_param, message=failed_msg) from e
+    except ValidationError as exc:
+        raise InvalidDataError(
+            exc=exc,
+            message="Invalid data provided for 'crawl_url'!"
+        ) from exc
 
     
     request_to_llm = await resolve_url_request(request=request_by_user)
