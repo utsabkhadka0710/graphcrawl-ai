@@ -109,7 +109,7 @@ class UrlExtractionRequest(BaseModel):
     @classmethod
     def validate_non_empty_source(cls, value: str) -> str:
         if value is None or (isinstance(value, str) and not value.strip()):
-            raise ValueError("'source' cannot be empty or whitespace only, please proved a valid url!")
+            raise ValueError("'source' cannot be empty or whitespace only, please provied a valid url!")
         return value
 
     @field_validator("model", mode="before")
