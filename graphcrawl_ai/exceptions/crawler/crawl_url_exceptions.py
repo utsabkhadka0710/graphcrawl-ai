@@ -112,7 +112,7 @@ class InvalidDataError(CrawlError):
             field_name = ".".join(str(field) for field in location) or "<root>"
 
             formatted_error.append(
-                f"{field_name}\n  {detail["err_msg"]}"
+                f"{field_name}\n  {detail['err_msg']}"
             )
 
         return f"{message}\n" + "\n".join(formatted_error)
