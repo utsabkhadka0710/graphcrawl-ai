@@ -4,7 +4,7 @@ from graphcrawl_ai.llm.engine import llm_extract
 from typing import Optional, TypeVar
 from pydantic import BaseModel, ValidationError
 
-from graphcrawl_ai import InvalidDataError
+from graphcrawl_ai.exceptions.crawler.crawl_url_exceptions import InvalidDataError
 
 CrawlUrlResponse = TypeVar("ResponseSchema",bound=BaseModel)
 
