@@ -199,7 +199,7 @@ class UrlExtractionRequest(BaseModel):
 
         if all_errors:
             raise ValidationError.from_exception_data(
-                title="UrlExtracctionRequest",
+                title="UrlExtractionRequest",
                 line_errors=all_errors
             )
         return result
