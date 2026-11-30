@@ -82,56 +82,57 @@ flowchart LR
     E --> F["Typed<br/>Pydantic object"]
 ```
 
-1. **Fetcher** (`extraction/html_from_url.py`): downloads the page with `httpx`. Server errors (5xx) and timeouts are retried; client errors (4xx) and network failures fail immediately.
-2. **Parser** (`extraction/text_from_html.py`): removes scripts, styles, hidden elements, dialogs, cookie and newsletter overlays, and link-heavy navigation/footer blocks, then normalizes whitespace.
-3. **Resolver** (`resolver/url_resolver.py`): chooses the prompt and response schema for your `quick_option` (or uses your own).
-4. **LLM engine** (`llm/engine.py`): sends the cleaned text to your chosen model through Instructor and LiteLLM, and parses the reply into the schema. Provider failures are mapped to specific exceptions.
+1. **Input validation** (`models/crawl_url/request_models/user_request.py`): every argument is checked before any network call. Bad values raise `InvalidDataError`.
+2. **Fetcher** (`extraction/html_from_url.py`): downloads the page with `httpx`. Server errors (5xx) and timeouts are retried; client errors (4xx) and network failures fail immediately.
+3. **Parser** (`extraction/text_from_html.py`): removes scripts, styles, hidden elements, dialogs, cookie and newsletter overlays, and link-heavy navigation/footer blocks, then normalizes whitespace.
+4. **Resolver** (`resolver/url_resolver.py`): chooses the prompt and response schema for your `quick_option` (or uses your own).
+5. **LLM engine** (`llm/engine.py`): sends the cleaned text to your chosen model through Instructor and LiteLLM, and parses the reply into the schema. Provider failures are mapped to specific exceptions.
 
 ## Installation
- 
+
 GraphCrawl AI is not on PyPI yet, so install it from source. **Requires Python 3.11 or newer** (the pinned versions below were verified on Python 3.12).
- 
+
 ```bash
 git clone https://github.com/utsabkhadka0710/graphcrawl_ai.git
 cd graphcrawl_ai
 ```
- 
+
 Create and activate a virtual environment:
- 
+
 ```bash
 # macOS / Linux
 python3 -m venv .venv
 source .venv/bin/activate
 ```
- 
+
 ```powershell
 # Windows (PowerShell)
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
- 
+
 ### Recommended: install the exact tested versions
- 
+
 The repo ships a [`requirements-lock.txt`](requirements-lock.txt) that pins every dependency, direct and transitive, to the versions the project was built and tested with (for example `litellm==1.93.0`, `instructor==1.15.4`, and `pydantic==2.13.4`). Install from it first, then install GraphCrawl on top **without letting pip touch the dependencies**:
- 
+
 ```bash
 pip install -r requirements-lock.txt
 pip install -e . --no-deps
 ```
- 
+
 The lock file also includes the test tools (`pytest`, `respx`, and friends), so you can run the test suite straight away. Platform-specific packages such as `uvloop` (which has no Windows build) are skipped automatically where they don't apply.
- 
+
 > **Why pin?** `pyproject.toml` only lists package names, so a plain `pip install -e .` pulls whatever the newest releases are today. Fast-moving libraries like LiteLLM and Instructor change often, and a newer release can change behavior or break the code. The lock file removes that risk.
- 
+
 ### Alternative: install the latest versions
- 
+
 If you want to try the newest releases (for example to test compatibility), install from `pyproject.toml` instead:
- 
+
 ```bash
 pip install -e .          # runtime only
 pip install -e ".[dev]"   # plus test tools
 ```
- 
+
 Only the pinned versions above are tested, so anything newer may behave differently.
 
 ## Quick start
@@ -212,11 +213,11 @@ load_dotenv()  # GraphCrawl does not do this for you
 
 ```python
 async def crawl_url(
-    source: str = None,
-    prompt: str = None,
-    quick_option: Literal["summary", "contacts", "products"] = None,
-    model: str = None,
-    api_key: str = None,
+    source: str | None = None,
+    prompt: str | None = None,
+    quick_option: Literal["summary", "contacts", "products"] | None = None,
+    model: str | None = None,
+    api_key: str | None = None,
     response_schema: type[BaseModel] | None = None,
     llm_timeout: float = 60,
     llm_retry: float = 3,
@@ -233,12 +234,12 @@ async def crawl_url(
 | `prompt` | One of this or `quick_option` | Your own extraction instructions. If you pass both, your `prompt` is used. |
 | `response_schema` | Required with `prompt` | A Pydantic model class describing the shape of the answer. |
 | `api_key` | No | Provider API key. Omit to use environment variables. |
-| `llm_timeout` | No | Seconds to wait for the LLM. Default `60`. |
-| `llm_retry` | No | Retry attempts for the LLM call. Default `3`. |
-| `crawl_timeout` | No | Seconds to wait for the webpage. Default `30`. |
-| `crawl_retry` | No | Retry attempts for the page fetch. Default `3`. |
+| `llm_timeout` | No | Seconds to wait for the LLM. Positive number. Default `60`. Use a whole number (see [Known limitations](#known-limitations)). |
+| `llm_retry` | No | Retry attempts for the LLM call. Non-negative whole number. Default `3`. |
+| `crawl_timeout` | No | Seconds to wait for the webpage. Positive number. Default `30`. |
+| `crawl_retry` | No | Retry attempts for the page fetch. Non-negative whole number. Default `3`. |
 
-The four timeout and retry values accept ints, floats, or numeric strings. They are rounded **up** to whole numbers (`2.5` becomes `3`). Anything non-numeric raises `InvalidDataError`.
+The timeout and retry values are validated strictly. Timeouts must be positive numbers and retry counts must be non-negative whole numbers. Strings such as `"5"` and fractional retry counts such as `2.5` are rejected with `InvalidDataError`. Values are not rounded.
 
 ### Quick options
 
@@ -354,14 +355,13 @@ Errors fall into three groups: invalid input to `crawl_url()`, failures while fe
 
 Each group has a base class, so you can catch a whole group at once: `CrawlError` (input), `FetchError` (page fetching), and `LLMError` (LLM calls).
 
+All input problems are reported as `InvalidDataError`, including a missing `source`, a missing `model`, a missing `prompt`/`quick_option`, and a custom `prompt` without a valid `response_schema`. The error message lists each invalid field. The `.details` property returns a tuple of dictionaries with `err_type`, `field_location`, and `err_msg` keys for each problem.
+
 | Exception | Group | Raised when |
 |---|---|---|
-| `UrlMissingError` | Input | `source` is missing or empty |
-| `PromptMissingError` | Input | Neither `prompt` nor `quick_option` was given |
-| `InvalidDataError` | Input | A parameter has an invalid value (check `.param_name`), including a missing `model` |
-| `ResponseSchemaMissingError` | Input | A custom `prompt` was given without a valid `response_schema` |
-| `InvalidUrl` | Fetch | The URL is malformed |
-| `ProtocolError` | Fetch | The URL lacks `http://` or `https://` |
+| `InvalidDataError` | Input | Any argument is missing or invalid. Use `.details` to see which fields failed. |
+| `UrlMissingError`, `PromptMissingError`, `ResponseSchemaMissingError` | Input | Exported for compatibility, but `crawl_url()` currently reports these cases as `InvalidDataError`. |
+| `InvalidUrl`, `ProtocolError` | Fetch | Exported for the fetcher. A URL without `http://` or `https://` is normally rejected earlier as `InvalidDataError`. |
 | `HTTPStatusError` | Fetch | The site returned an error status (4xx, or 5xx after retries) |
 | `NetworkError` | Fetch | A connection or DNS failure |
 | `RetryTimeoutError` | Fetch | The page kept timing out until retries ran out |
@@ -378,7 +378,7 @@ Each group has a base class, so you can catch a whole group at once: `CrawlError
 ```python
 from graphcrawl_ai import (
     crawl_url,
-    PromptMissingError, InvalidDataError,
+    InvalidDataError,
     HTTPStatusError, RetryTimeoutError,
     LLMAuthenticationError, LLMNotFoundError, LLMContextWindowExceededError,
 )
@@ -389,10 +389,9 @@ try:
         quick_option="summary",
         model="gemini/gemini-2.5-flash",
     )
-except PromptMissingError:
-    print("Provide either `prompt` or `quick_option`.")
 except InvalidDataError as e:
-    print(f"Bad value for parameter: {e.param_name}")
+    for detail in e.details:
+        print(f"Bad value for {'.'.join(map(str, detail['field_location']))}: {detail['err_msg']}")
 except (HTTPStatusError, RetryTimeoutError) as e:
     print(f"Could not load the page: {e}")
 except LLMAuthenticationError:
@@ -422,10 +421,9 @@ graphcrawl_ai/
 │   │   ├── prompts.py               # Built-in prompts (summary / contacts / products)
 │   │   └── config.py                # ModelSpec + stubs for future model fallbacks (unused)
 │   ├── models/crawl_url/
-│   │   ├── request_models/          # UrlExtractionRequest, ExtractionJobToLLM
+│   │   ├── request_models/          # UrlExtractionRequest (input validation), ExtractionJobToLLM
 │   │   └── response_models/         # UrlSummary/Contacts/ProductsResponse
 │   ├── exceptions/                  # crawler, extraction, and llm exception classes
-│   ├── utils/safe_cast.py           # Numeric coercion for timeout/retry params
 │   └── tests/                       # pytest suite (HTTP mocked with respx)
 ├── api/                             # FastAPI skeleton (health checks only for now)
 ├── examples/
@@ -446,7 +444,7 @@ pip install -e ".[dev]"
 pytest graphcrawl_ai/tests/
 ```
 
-The suite covers input validation, HTML fetching (with mocked HTTP), content cleaning, LLM error mapping, and numeric coercion. The tests do not call any real website or LLM.
+The suite covers input validation, HTML fetching (with mocked HTTP), content cleaning, and LLM error mapping. The tests do not call any real website or LLM.
 
 `examples/live_demo_example.py` is separate. It makes real requests, which makes it useful as a manual smoke test against a live provider.
 
@@ -485,6 +483,8 @@ GraphCrawl AI is early. Be aware of the following.
 - **No chunking.** The whole cleaned page is sent to the model. Very long pages can raise `LLMContextWindowExceededError`.
 - **Heuristic cleaning.** Cookie banners and navigation are removed by tag, role, and keyword rules. Plain-prose notices with no identifying class or id can slip through.
 - **Custom prompts need a schema.** There is no automatic schema for a custom `prompt`.
+- **Fractional `llm_timeout` is broken.** A value such as `2.5` passes input validation and the page is fetched, but the request then fails with a raw Pydantic `ValidationError` instead of `InvalidDataError`. Use a whole number for `llm_timeout` until this is fixed.
+- **Input errors share one exception.** Missing or invalid arguments are all reported as `InvalidDataError`, so you need `.details` to tell them apart.
 - **Limited provider verification.** See [Choosing a model](#choosing-a-model-and-setting-credentials).
 - **Logging.** The fetcher configures `logging` at `INFO` level on import and logs each fetch attempt.
 - **Heavier install than needed.** FastAPI and Uvicorn are installed as core dependencies, even though the REST API is only a skeleton.
@@ -504,6 +504,7 @@ Also remember that the cleaned page text is sent to the LLM provider you choose.
 
 Directions suggested by the current code, roughly in priority order:
 
+- [ ] Fix fractional `llm_timeout` handling so it raises `InvalidDataError`
 - [ ] Write `examples/basic_usage.py`
 - [ ] Wire up real crawling endpoints in the REST API
 - [ ] Model fallbacks and configuration (`llm/config.py`)
