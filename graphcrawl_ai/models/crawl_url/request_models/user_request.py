@@ -1,4 +1,4 @@
-from pydantic import BaseModel, HttpUrl, Field, model_validator, field_validator, ValidationError
+from pydantic import BaseModel, HttpUrl, Field, model_validator, field_validator, ValidationError, ConfigDict
 from pydantic_core import InitErrorDetails
 from enum import Enum
 from typing import Optional, Literal, Any
@@ -51,6 +51,8 @@ class UrlExtractionRequest(BaseModel):
     """
 
     __module__ = "graphcrawl_ai"
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     source: HttpUrl = Field(
         ...,
