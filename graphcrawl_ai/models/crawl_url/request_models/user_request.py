@@ -1,4 +1,4 @@
-from pydantic import BaseModel, HttpUrl, Field, model_validator, field_validator, ValidationError, ConfigDict
+from pydantic import BaseModel, HttpUrl, Field, model_validator, field_validator, ValidationError, ConfigDict, ValidationInfo
 from pydantic_core import InitErrorDetails
 from enum import Enum
 from typing import Optional, Literal, Any
@@ -82,28 +82,24 @@ class UrlExtractionRequest(BaseModel):
         30,
         gt=0,
         allow_inf_nan=False,
-        strict=True,
         description="How many seconds to wait for the AI to answer."
     )
     llm_retry: int = Field(
         3,
         ge=0,
         allow_inf_nan=False,
-        strict=True,
         description="How many times to try asking the AI again if it fails.",
     )
     crawl_timeout: float = Field(
         30,
         gt=0,
         allow_inf_nan=False,
-        strict=True,
         description="How many seconds to wait for the webpage to load."
     )
     crawl_retry: int = Field(
         3,
         ge=0,
         allow_inf_nan=False,
-        strict=True,
         description="How many times to try loading the webpage again if it fails."
     )
 
@@ -128,6 +124,24 @@ class UrlExtractionRequest(BaseModel):
             raise ValueError("'prompt' cannot be empty or whitespace only, please provide a valid prompt!")
         return value
 
+    @field_validator(
+        "llm_timeout",
+        "llm_retry",
+        "crawl_timeout",
+        "crawl_retry",
+        mode="before"
+    )
+    @classmethod
+    def reject_bool_for_timeout_and_retry_fields(cls, value: Any, info: ValidationInfo) -> Any:
+        field_name = info.field_name
+        expected_data_type = "float" if "timeout" in field_name else "int"
+        if isinstance(value, bool):
+            raise ValueError(
+                f"'{field_name}' expected a valid {expected_data_type} but received '{value}', "
+                "try again with a valid data type!"
+                )
+        return value
+    
     @model_validator(mode="wrap")
     @classmethod
     def validate_response_schema(cls, value: dict, handler):
