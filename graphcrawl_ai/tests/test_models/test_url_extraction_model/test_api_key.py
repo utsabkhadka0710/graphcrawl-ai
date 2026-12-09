@@ -67,3 +67,31 @@ def test_rejects_malformed_api_key(
         "string_type",
         (("api_key",))
     )
+
+
+@pytest.mark.parametrize(
+    "api_key",
+    [
+        "",
+        " "
+    ]
+)
+def test_rejects_empty_string_for_api_key(
+    create_valid_url_extraction_model,
+    assert_url_extraction_errors,
+    api_key
+):
+    with pytest.raises(
+        ValidationError,
+        match="'api_key' passed through parameter and got empty key, please try again with 'env' or pass in the valid non-empty key!"
+    ) as exc_info:
+        create_valid_url_extraction_model(
+            api_key=api_key
+        )
+
+    errors = exc_info.value.errors()
+    assert_url_extraction_errors(
+        errors,
+        "value_error",
+        (("api_key",))
+    )
