@@ -49,7 +49,7 @@ def test_valid_llm_and_crawl_timeout_value(create_valid_url_extraction_model, ti
 )
 def test_rejects_malformed_llm_and_crawl_timeout_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     timeout
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -59,7 +59,7 @@ def test_rejects_malformed_llm_and_crawl_timeout_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "float_type",
         ("llm_timeout", "crawl_timeout")
@@ -83,7 +83,7 @@ def test_rejects_malformed_llm_and_crawl_timeout_value(
 )
 def test_reject_not_a_num_string_as_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     timeout):
     with pytest.raises(ValidationError) as exc_info:
         create_valid_url_extraction_model(
@@ -92,7 +92,7 @@ def test_reject_not_a_num_string_as_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "float_parsing",
         ("llm_timeout", "crawl_timeout")
@@ -112,7 +112,7 @@ def test_reject_not_a_num_string_as_llm_and_crawl_retry_value(
 )
 def test_rejects_bool_llm_and_crawl_timeout_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     timeout
     ):
     with pytest.raises(
@@ -125,7 +125,7 @@ def test_rejects_bool_llm_and_crawl_timeout_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "value_error",
         ("llm_timeout", "crawl_timeout")
@@ -149,7 +149,7 @@ def test_rejects_bool_llm_and_crawl_timeout_value(
 )
 def test_rejects_non_finite_numbers_as_llm_and_crawl_timeout_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     timeout
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -159,7 +159,7 @@ def test_rejects_non_finite_numbers_as_llm_and_crawl_timeout_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "finite_number",
         ("llm_timeout", "crawl_timeout")
@@ -188,7 +188,7 @@ def test_rejects_non_finite_numbers_as_llm_and_crawl_timeout_value(
 )
 def test_rejects_not_greater_than_zero_llm_and_crawl_timeout_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     timeout
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -198,7 +198,7 @@ def test_rejects_not_greater_than_zero_llm_and_crawl_timeout_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "greater_than",
         ("llm_timeout", "crawl_timeout")

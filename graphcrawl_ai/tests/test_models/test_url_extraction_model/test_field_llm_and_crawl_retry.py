@@ -75,7 +75,7 @@ def test_accept_zero_llm_and_crawl_retry_value(create_valid_url_extraction_model
 )
 def test_rejects_malformed_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -85,7 +85,7 @@ def test_rejects_malformed_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "int_type",
         ("llm_retry", "crawl_retry")
@@ -105,7 +105,7 @@ def test_rejects_malformed_llm_and_crawl_retry_value(
 )
 def test_rejects_float_with_fraction_part_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -115,7 +115,7 @@ def test_rejects_float_with_fraction_part_llm_and_crawl_retry_value(
         )
     
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "int_from_float",
         ("llm_retry", "crawl_retry")
@@ -135,7 +135,7 @@ def test_rejects_float_with_fraction_part_llm_and_crawl_retry_value(
 )
 def test_rejects_float_num_string_with_fraction_part_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -145,7 +145,7 @@ def test_rejects_float_num_string_with_fraction_part_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "int_parsing",
         ("llm_retry", "crawl_retry")
@@ -169,7 +169,7 @@ def test_rejects_float_num_string_with_fraction_part_llm_and_crawl_retry_value(
 )
 def test_reject_not_a_num_string_as_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry):
     with pytest.raises(ValidationError) as exc_info:
         create_valid_url_extraction_model(
@@ -178,7 +178,7 @@ def test_reject_not_a_num_string_as_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "int_parsing",
         ("llm_retry", "crawl_retry")
@@ -197,7 +197,7 @@ def test_reject_not_a_num_string_as_llm_and_crawl_retry_value(
 )
 def test_rejects_bool_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry
     ):
     with pytest.raises(
@@ -210,7 +210,7 @@ def test_rejects_bool_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "value_error",
         ("llm_retry", "crawl_retry")
@@ -228,9 +228,9 @@ def test_rejects_bool_llm_and_crawl_retry_value(
         "inf-as-value",
     ]
 )
-def test_rejects_non_fininite_numbers_as_llm_and_crawl_retry_value(
+def test_rejects_non_finite_numbers_as_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -240,7 +240,7 @@ def test_rejects_non_fininite_numbers_as_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "finite_number",
         ("llm_retry", "crawl_retry")
@@ -264,7 +264,7 @@ def test_rejects_non_fininite_numbers_as_llm_and_crawl_retry_value(
 )
 def test_rejects_less_than_zero_llm_and_crawl_retry_value(
     create_valid_url_extraction_model,
-    assert_numeric_fields,
+    assert_url_extraction_errors,
     retry
     ):
     with pytest.raises(ValidationError) as exc_info:
@@ -274,7 +274,7 @@ def test_rejects_less_than_zero_llm_and_crawl_retry_value(
         )
 
     errors = exc_info.value.errors()
-    assert_numeric_fields(
+    assert_url_extraction_errors(
         errors,
         "greater_than_equal",
         ("llm_retry", "crawl_retry")

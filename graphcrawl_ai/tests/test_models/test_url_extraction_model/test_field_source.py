@@ -37,7 +37,7 @@ def test_valid_source(create_valid_url_extraction_model, source):
 def test_rejects_blank_source(create_valid_url_extraction_model, source):
     with pytest.raises(
         ValidationError,
-        match="'source' cannot be empty or whitespace only, please provied a valid url!"
+        match="'source' cannot be empty or whitespace only, please provide a valid url!"
     ) as exc_info:
         create_valid_url_extraction_model(
             source=source  

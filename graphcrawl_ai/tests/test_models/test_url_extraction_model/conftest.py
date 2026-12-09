@@ -13,23 +13,29 @@ class MockResponseSchema(BaseModel):
     baz: float
 
 @pytest.fixture
+def mock_response_schema_class():
+    return MockResponseSchema
+
+@pytest.fixture
 def create_valid_url_extraction_model() -> UrlExtractionRequest:
     def factory(
         source: Any = HttpUrl("https://foo.bar"),
-        prompt: str | None = "this is an mock prompt",
-        quick_option: QuickOption | None = None,
-        model: str = "foo/bar",
-        response_schema: type[BaseModel] | None = MockResponseSchema,
-        llm_timeout: float = 60,
-        llm_retry: int = 4,
-        crawl_timeout: float = 60,
-        crawl_retry: int = 4    
+        prompt: Any = "this is an mock prompt",
+        quick_option: Any = None,
+        model: Any = "foo/bar",
+        api_key: Any = None, 
+        response_schema: Any | None = MockResponseSchema,
+        llm_timeout: Any = 60,
+        llm_retry: Any = 4,
+        crawl_timeout: Any = 60,
+        crawl_retry: Any = 4    
     ) -> UrlExtractionRequest:
         return UrlExtractionRequest(
             source=source,
             prompt=prompt,
             quick_option=quick_option,
             model=model,
+            api_key=api_key,
             response_schema=response_schema,
             llm_timeout=llm_timeout,
             llm_retry=llm_retry,
@@ -41,11 +47,11 @@ def create_valid_url_extraction_model() -> UrlExtractionRequest:
 
 
 @pytest.fixture
-def assert_numeric_fields():
+def assert_url_extraction_errors():
     def do_assertions(
         errors: list[ErrorDetails],
         expected_err_type: str,
-        field_names: tuple[str, str]
+        field_names: tuple[str,...]
     ) -> None:
         loc_err_type_map = {
             error.get("loc"): error.get("type")
