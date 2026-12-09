@@ -100,7 +100,7 @@ async def llm_extract(request:ExtractionJobToLLM) -> BaseModel:
                     "role": "user",
                     "content": (
                         f"Extraction Task: \n{prompt}\n\n"
-                        f"Source Cotent: \n{content}"
+                        f"Source Content: \n{content}"
                     )
                 }
             ],
