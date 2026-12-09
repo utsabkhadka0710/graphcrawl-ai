@@ -71,7 +71,7 @@ class UrlExtractionRequest(BaseModel):
         description="LLM model used for extraction"
     )
     api_key: Optional[str] = Field(
-        None,
+        ...,
         description="api key of the model"
     )
     response_schema: type[BaseModel] | None = Field(
@@ -107,7 +107,7 @@ class UrlExtractionRequest(BaseModel):
     @classmethod
     def validate_non_empty_source(cls, value: str) -> str:
         if value is None or (isinstance(value, str) and not value.strip()):
-            raise ValueError("'source' cannot be empty or whitespace only, please provied a valid url!")
+            raise ValueError("'source' cannot be empty or whitespace only, please provide a valid url!")
         return value
 
     @field_validator("model", mode="before")
@@ -140,6 +140,16 @@ class UrlExtractionRequest(BaseModel):
                 f"'{field_name}' expected a valid {expected_data_type} but received '{value}', "
                 "try again with a valid data type!"
                 )
+        return value
+
+    @field_validator("api_key", mode="after")
+    @classmethod
+    def validate_non_empty_api_key_when_given(cls, value: Any) -> Any:
+        if isinstance(value, str) and not value.strip():
+            raise ValueError(
+                "'api_key' passed through parameter and got empty key, "
+                "please try again with 'env' or pass in the valid non-empty key!"
+            )
         return value
     
     @model_validator(mode="wrap")
@@ -212,6 +222,21 @@ class UrlExtractionRequest(BaseModel):
                     }
                 )
                 all_errors.append(new_error)
+
+            if isinstance(response_schema, type):
+                if response_schema is BaseModel:
+                    new_error = format_new_error(
+                        _loc=("response_schema",),
+                        _input=response_schema,
+                        _ctx={
+                            "error": ValueError(
+                                "response_schema must be a subclass of BaseModel, not BaseModel itself!"
+                            )
+                        }
+                    )
+                    all_errors.append(new_error)
+
+
 
         if all_errors:
             raise ValidationError.from_exception_data(
