@@ -52,9 +52,9 @@ async def test_llm_extract_valid_request_forward_and_return_response():
         mock_llm_response = LLMEngineMockResponseModel(
             summary="This is an mock summary returned by mock LLM",
             information=[
-                "This is mock informantion 1",
-                "This is mock informantion 2",
-                "This is mock informantion 3",
+                "This is mock information 1",
+                "This is mock information 2",
+                "This is mock information 3",
             ]
         )
         mock_create.return_value = mock_llm_response
@@ -81,7 +81,7 @@ async def test_llm_extract_valid_request_forward_and_return_response():
                     "role": "user",
                     "content": (
                         f"Extraction Task: \nExtract useful information\n\n"
-                        f"Source Cotent: \nThis is an test parsed content cleaned from fetched HTML"
+                        f"Source Content: \nThis is an test parsed content cleaned from fetched HTML"
                     )
                 }
             ]
