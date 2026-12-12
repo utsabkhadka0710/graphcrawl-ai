@@ -46,7 +46,7 @@ __all__ = [
     "NetworkError",
     "RetryTimeoutError",
 
-    #LLM Excpetions
+    #LLM Exceptions
     "LLMError",
     "LLMAuthenticationError",
     "LLMTimeoutError",

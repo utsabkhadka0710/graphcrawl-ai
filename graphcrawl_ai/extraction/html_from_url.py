@@ -57,7 +57,7 @@ async def fetch_html(url: str = "", crawl_timeout: int = 30, crawl_retry: int = 
                     if attempt==crawl_retry:
                         logging.critical(f"Maximum retry '{attempt}/{crawl_retry}' reached!!!")
                         raise HTTPStatusError(status_code=status_code, url=url)
-                    logging.info(f"Recieved {status_code} from {url}! Retrying...")
+                    logging.info(f"Received {status_code} from {url}! Retrying...")
                 else:
                     raise HTTPStatusError(status_code=status_code, url=url)
                     
